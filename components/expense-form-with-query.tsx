@@ -1,21 +1,37 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Progress } from "@/components/ui/progress"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { format } from "date-fns"
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { format } from "date-fns";
 import {
   CalendarIcon,
   Upload,
@@ -30,146 +46,164 @@ import {
   Send,
   FileText,
   Clock,
-} from "lucide-react"
-import { useCreateExpense } from "@/hooks/use-expenses"
-import { useCategories } from "@/hooks/use-categories"
-import { useBudgets } from "@/hooks/use-budgets"
-import { toast } from "sonner"
+} from "lucide-react";
+import { useCreateExpense } from "@/hooks/use-expenses";
+import { useCategories } from "@/hooks/use-categories";
+import { useBudgets } from "@/hooks/use-budgets";
+import { toast } from "sonner";
+import { PaymentMethod } from "@/prisma/client";
+import { useLocationsList } from "@/hooks/use-locations";
 
 interface ExpenseFormData {
-  description: string
-  amount: number
-  category: string
-  date: Date | undefined
-  paymentMethod: string
-  location: string
-  notes: string
-  tags: string[]
-  attachments: File[]
-  isReimbursable: boolean
-  isBillable: boolean
-  isRecurring: boolean
-  clientId?: string
-  projectId?: string
+  description: string;
+  amount: number;
+  categoryId: string;
+  date: Date | undefined;
+  paymentMethod: PaymentMethod;
+  locationId: string;
+  notes: string;
+  tags: string[];
+  attachments: File[];
+  isReimbursable: boolean;
+  isBillable: boolean;
+  isRecurring: boolean;
+  clientId?: string;
+  projectId?: string;
 }
 
 export function ExpenseFormWithQuery() {
-  const createExpenseMutation = useCreateExpense()
-  const { data: categoriesData, isLoading: categoriesLoading } = useCategories()
-  const { data: budgetsData } = useBudgets()
+  const createExpenseMutation = useCreateExpense();
+  const { data: categoriesData, isLoading: categoriesLoading } =
+    useCategories();
+  const { data: locationsData, isLoading: locationsLoading } = useLocationsList();
+  const { data: budgetsData } = useBudgets();
 
   const [formData, setFormData] = useState<ExpenseFormData>({
     description: "",
     amount: 0,
-    category: "",
+    categoryId: "",
     date: new Date(),
-    paymentMethod: "",
-    location: "",
+    paymentMethod: PaymentMethod.CREDIT_CARD,
+    locationId: "",
     notes: "",
     tags: [],
     attachments: [],
     isReimbursable: false,
     isBillable: false,
     isRecurring: false,
-  })
+  });
 
-  const [newTag, setNewTag] = useState("")
-  const [isDraft, setIsDraft] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState(0)
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
+  const [newTag, setNewTag] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [validationErrors, setValidationErrors] = useState<
+    Record<string, string>
+  >({});
 
-  const categories = categoriesData?.data || [
-    "Office Supplies",
-    "Travel",
-    "Meals & Entertainment",
-    "Software & Subscriptions",
-    "Marketing",
-    "Training & Development",
-    "Equipment",
-    "Utilities",
-    "Professional Services",
-    "Other",
-  ]
-
-  const paymentMethods = ["Credit Card", "Cash", "Bank Transfer", "Company Card", "Personal (Reimbursable)"]
-
-  const locations = ["New York Office", "Los Angeles Office", "Remote", "Client Site", "Other"]
+  const categories = categoriesData?.data || [];
+  const locations = locationsData || [];
 
   // Get relevant budget for selected category
   const relevantBudget = budgetsData?.data?.find((budget) =>
-    budget.categories?.some((cat: any) => cat.name === formData.category),
-  )
+    budget.categories?.some((cat: any) => cat.id === formData.categoryId)
+  );
 
-  const categoryBudget = relevantBudget?.categories?.find((cat: any) => cat.name === formData.category)
-  const budgetUsagePercentage = categoryBudget ? (categoryBudget.used / categoryBudget.allocated) * 100 : 0
+  const categoryBudget = relevantBudget?.categories?.find(
+    (cat: any) => cat.id === formData.categoryId
+  );
+  const budgetUsagePercentage = categoryBudget
+    ? (categoryBudget.used / categoryBudget.allocated) * 100
+    : 0;
 
   const validateForm = (): boolean => {
-    const errors: Record<string, string> = {}
+    const errors: Record<string, string> = {};
 
     if (!formData.description.trim()) {
-      errors.description = "Description is required"
+      errors.description = "Description is required";
     }
     if (!formData.amount || formData.amount <= 0) {
-      errors.amount = "Amount must be greater than 0"
+      errors.amount = "Amount must be greater than 0";
     }
-    if (!formData.category) {
-      errors.category = "Category is required"
+    if (!formData.categoryId) {
+      errors.category = "Category is required";
     }
     if (!formData.date) {
-      errors.date = "Date is required"
+      errors.date = "Date is required";
     }
 
-    setValidationErrors(errors)
-    return Object.keys(errors).length === 0
-  }
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const addTag = () => {
     if (newTag && !formData.tags.includes(newTag)) {
-      setFormData({ ...formData, tags: [...formData.tags, newTag] })
-      setNewTag("")
+      setFormData({ ...formData, tags: [...formData.tags, newTag] });
+      setNewTag("");
     }
-  }
+  };
 
   const removeTag = (tagToRemove: string) => {
     setFormData({
       ...formData,
       tags: formData.tags.filter((tag) => tag !== tagToRemove),
-    })
-  }
+    });
+  };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || [])
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(event.target.files || []);
     if (files.length > 0) {
-      // Simulate upload progress
-      setUploadProgress(0)
-      const interval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval)
-            setFormData({
-              ...formData,
-              attachments: [...formData.attachments, ...files],
-            })
-            toast.success(`${files.length} file(s) uploaded successfully`)
-            return 100
+      try {
+        setUploadProgress(0);
+
+        // Upload each file to the API
+        for (const file of files) {
+          const formData = new FormData();
+          formData.append("file", file);
+
+          const response = await fetch("/api/upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!response.ok) {
+            throw new Error("File upload failed");
           }
-          return prev + 10
-        })
-      }, 100)
+
+          // Update progress for each file
+          setUploadProgress((prev) => {
+            const newProgress = prev + 100 / files.length;
+            return newProgress > 100 ? 100 : newProgress;
+          });
+        }
+
+        // Add files to form data after successful upload
+        setFormData((prev) => ({
+          ...prev,
+          attachments: [...prev.attachments, ...files],
+        }));
+
+        toast.success(`${files.length} file(s) uploaded successfully`);
+      } catch (error) {
+        console.error("Error uploading files:", error);
+        toast.error("Failed to upload files");
+      } finally {
+        setUploadProgress(100);
+      }
     }
-  }
+  };
 
   const removeAttachment = (index: number) => {
     setFormData({
       ...formData,
       attachments: formData.attachments.filter((_, i) => i !== index),
-    })
-  }
+    });
+  };
 
   const handleSubmit = async (asDraft = false) => {
     if (!asDraft && !validateForm()) {
-      toast.error("Please fix the validation errors")
-      return
+      toast.error("Please fix the validation errors");
+      return;
     }
 
     try {
@@ -177,44 +211,44 @@ export function ExpenseFormWithQuery() {
         ...formData,
         date: formData.date?.toISOString().split("T")[0],
         status: asDraft ? "draft" : "pending",
-        submitterId: "current-user-id", // This would come from auth context
-        submittedAt: new Date().toISOString(),
-      }
+      };
 
-      await createExpenseMutation.mutateAsync(expenseData)
+      await createExpenseMutation.mutateAsync(expenseData);
 
       if (asDraft) {
-        toast.success("Expense saved as draft")
+        toast.success("Expense saved as draft");
       } else {
-        toast.success("Expense submitted for approval")
+        toast.success("Expense submitted for approval");
         // Reset form
         setFormData({
           description: "",
           amount: 0,
-          category: "",
+          categoryId: "",
           date: new Date(),
-          paymentMethod: "",
-          location: "",
+          paymentMethod: PaymentMethod.CREDIT_CARD,
+          locationId: "",
           notes: "",
           tags: [],
           attachments: [],
           isReimbursable: false,
           isBillable: false,
           isRecurring: false,
-        })
+        });
       }
     } catch (error) {
-      console.error("Error submitting expense:", error)
+      console.error("Error submitting expense:", error);
     }
-  }
+  };
 
-  const isLoading = createExpenseMutation.isPending
+  const isLoading = createExpenseMutation.isPending;
 
   return (
     <div className="p-4 max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Create New Expense</h1>
-        <p className="text-sm text-gray-600">Submit a new expense for approval</p>
+        <p className="text-sm text-gray-600">
+          Submit a new expense for approval
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -238,9 +272,15 @@ export function ExpenseFormWithQuery() {
                   placeholder="Brief description of the expense"
                   className="h-9"
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
                 />
-                {validationErrors.description && <p className="text-xs text-red-600">{validationErrors.description}</p>}
+                {validationErrors.description && (
+                  <p className="text-xs text-red-600">
+                    {validationErrors.description}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount" className="text-sm font-medium">
@@ -255,10 +295,19 @@ export function ExpenseFormWithQuery() {
                     className="h-9 pl-9"
                     step="0.01"
                     value={formData.amount || ""}
-                    onChange={(e) => setFormData({ ...formData, amount: Number.parseFloat(e.target.value) || 0 })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        amount: Number.parseFloat(e.target.value) || 0,
+                      })
+                    }
                   />
                 </div>
-                {validationErrors.amount && <p className="text-xs text-red-600">{validationErrors.amount}</p>}
+                {validationErrors.amount && (
+                  <p className="text-xs text-red-600">
+                    {validationErrors.amount}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -266,32 +315,43 @@ export function ExpenseFormWithQuery() {
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Category *</Label>
                 <Select
-                  value={formData.category}
-                  onValueChange={(value) => setFormData({ ...formData, category: value })}
+                  value={formData.categoryId}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, categoryId: value })
+                  }
                   disabled={categoriesLoading}
                 >
                   <SelectTrigger className="h-9">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories
-                      .filter((category) => category && category.trim())
-                      .map((category) => (
-                        <SelectItem key={category} value={category || "other"}>
-                          {category}
-                        </SelectItem>
-                      ))}
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                {validationErrors.category && <p className="text-xs text-red-600">{validationErrors.category}</p>}
+                {validationErrors.category && (
+                  <p className="text-xs text-red-600">
+                    {validationErrors.category}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Date *</Label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="h-9 justify-start text-left font-normal bg-transparent">
+                    <Button
+                      variant="outline"
+                      className="h-9 justify-start text-left font-normal bg-transparent"
+                    >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.date ? format(formData.date, "PPP") : <span>Pick a date</span>}
+                      {formData.date ? (
+                        format(formData.date, "PPP")
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
@@ -303,7 +363,11 @@ export function ExpenseFormWithQuery() {
                     />
                   </PopoverContent>
                 </Popover>
-                {validationErrors.date && <p className="text-xs text-red-600">{validationErrors.date}</p>}
+                {validationErrors.date && (
+                  <p className="text-xs text-red-600">
+                    {validationErrors.date}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -312,39 +376,49 @@ export function ExpenseFormWithQuery() {
                 <Label className="text-sm font-medium">Payment Method</Label>
                 <Select
                   value={formData.paymentMethod}
-                  onValueChange={(value) => setFormData({ ...formData, paymentMethod: value })}
+                  onValueChange={(value) =>
+                    setFormData({
+                      ...formData,
+                      paymentMethod: value as PaymentMethod,
+                    })
+                  }
                 >
                   <SelectTrigger className="h-9">
                     <SelectValue placeholder="Select payment method" />
                   </SelectTrigger>
                   <SelectContent>
-                    {paymentMethods
-                      .filter((method) => method && method.trim())
-                      .map((method) => (
-                        <SelectItem key={method} value={method || "other"}>
-                          {method}
-                        </SelectItem>
-                      ))}
+                    {Object.values(PaymentMethod).map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method
+                          .split("_")
+                          .map(
+                            (word) =>
+                              word.charAt(0) + word.slice(1).toLowerCase()
+                          )
+                          .join(" ")}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Location</Label>
                 <Select
-                  value={formData.location}
-                  onValueChange={(value) => setFormData({ ...formData, location: value })}
+                  value={formData.locationId}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, locationId: value })
+                  }
+                  disabled={locationsLoading}
                 >
                   <SelectTrigger className="h-9">
                     <SelectValue placeholder="Select location" />
                   </SelectTrigger>
                   <SelectContent>
-                    {locations
-                      .filter((location) => location && location.trim())
-                      .map((location) => (
-                        <SelectItem key={location} value={location || "other"}>
-                          {location}
-                        </SelectItem>
-                      ))}
+                    {locations.map((location) => (
+                      <SelectItem key={location.id} value={location.id}>
+                        {location.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -361,7 +435,9 @@ export function ExpenseFormWithQuery() {
                 className="resize-none"
                 rows={3}
                 value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, notes: e.target.value })
+                }
               />
             </div>
 
@@ -373,7 +449,10 @@ export function ExpenseFormWithQuery() {
                   <Badge key={tag} variant="secondary" className="text-sm h-6">
                     <Tag className="w-3 h-3 mr-1" />
                     {tag}
-                    <button onClick={() => removeTag(tag)} className="ml-2 hover:text-red-600">
+                    <button
+                      onClick={() => removeTag(tag)}
+                      className="ml-2 hover:text-red-600"
+                    >
                       <X className="w-3 h-3" />
                     </button>
                   </Badge>
@@ -399,7 +478,9 @@ export function ExpenseFormWithQuery() {
                 <Checkbox
                   id="reimbursable"
                   checked={formData.isReimbursable}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isReimbursable: !!checked })}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, isReimbursable: !!checked })
+                  }
                 />
                 <Label htmlFor="reimbursable" className="text-sm">
                   This expense is reimbursable
@@ -409,7 +490,9 @@ export function ExpenseFormWithQuery() {
                 <Checkbox
                   id="billable"
                   checked={formData.isBillable}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isBillable: !!checked })}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, isBillable: !!checked })
+                  }
                 />
                 <Label htmlFor="billable" className="text-sm">
                   This expense is billable to client
@@ -419,7 +502,9 @@ export function ExpenseFormWithQuery() {
                 <Checkbox
                   id="recurring"
                   checked={formData.isRecurring}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isRecurring: !!checked })}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, isRecurring: !!checked })
+                  }
                 />
                 <Label htmlFor="recurring" className="text-sm">
                   Set up as recurring expense
@@ -435,7 +520,9 @@ export function ExpenseFormWithQuery() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Receipts & Documents</CardTitle>
-              <CardDescription className="text-sm">Upload supporting documents</CardDescription>
+              <CardDescription className="text-sm">
+                Upload supporting documents
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
@@ -450,7 +537,9 @@ export function ExpenseFormWithQuery() {
                 <label htmlFor="file-upload" className="cursor-pointer">
                   <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
                   <p className="text-sm text-gray-600">Click to upload files</p>
-                  <p className="text-xs text-gray-500">PNG, JPG, PDF up to 10MB</p>
+                  <p className="text-xs text-gray-500">
+                    PNG, JPG, PDF up to 10MB
+                  </p>
                 </label>
               </div>
 
@@ -458,7 +547,7 @@ export function ExpenseFormWithQuery() {
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span>Uploading...</span>
-                    <span>{uploadProgress}%</span>
+                    <span>{Math.round(uploadProgress)}%</span>
                   </div>
                   <Progress value={uploadProgress} className="h-2" />
                 </div>
@@ -467,12 +556,18 @@ export function ExpenseFormWithQuery() {
               {formData.attachments.length > 0 && (
                 <div className="space-y-2">
                   {formData.attachments.map((file, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div
+                      key={index}
+                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                    >
                       <div className="flex items-center gap-2">
                         <FileText className="w-4 h-4 text-gray-500" />
                         <span className="text-sm truncate">{file.name}</span>
                       </div>
-                      <button onClick={() => removeAttachment(index)} className="text-red-600 hover:text-red-800">
+                      <button
+                        onClick={() => removeAttachment(index)}
+                        className="text-red-600 hover:text-red-800"
+                      >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
@@ -491,13 +586,22 @@ export function ExpenseFormWithQuery() {
               <CardContent className="space-y-3">
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span>{formData.category} Budget</span>
                     <span>
-                      ${categoryBudget.used.toLocaleString()} / ${categoryBudget.allocated.toLocaleString()}
+                      {
+                        categories.find((c) => c.id === formData.categoryId)
+                          ?.name
+                      }{" "}
+                      Budget
+                    </span>
+                    <span>
+                      ${categoryBudget.used.toLocaleString()} / $
+                      {categoryBudget.allocated.toLocaleString()}
                     </span>
                   </div>
                   <Progress value={budgetUsagePercentage} className="h-2" />
-                  <div className="text-sm text-gray-600">{(100 - budgetUsagePercentage).toFixed(1)}% remaining</div>
+                  <div className="text-sm text-gray-600">
+                    {(100 - budgetUsagePercentage).toFixed(1)}% remaining
+                  </div>
                 </div>
                 {budgetUsagePercentage > 90 && (
                   <Alert>
@@ -528,7 +632,9 @@ export function ExpenseFormWithQuery() {
               {formData.amount > 500 && (
                 <div className="flex items-center gap-2 text-sm">
                   <AlertCircle className="w-4 h-4 text-yellow-500" />
-                  <span>Requires additional approval for amounts &gt; $500</span>
+                  <span>
+                    Requires additional approval for amounts &gt; $500
+                  </span>
                 </div>
               )}
             </CardContent>
@@ -536,7 +642,11 @@ export function ExpenseFormWithQuery() {
 
           {/* Action Buttons */}
           <div className="space-y-3">
-            <Button className="w-full h-10" onClick={() => handleSubmit(false)} disabled={isLoading}>
+            <Button
+              className="w-full h-10"
+              onClick={() => handleSubmit(false)}
+              disabled={isLoading}
+            >
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -562,5 +672,5 @@ export function ExpenseFormWithQuery() {
         </div>
       </div>
     </div>
-  )
+  );
 }

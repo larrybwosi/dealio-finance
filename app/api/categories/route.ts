@@ -1,3 +1,6 @@
+import { getServerAuthContext } from "@/actions/auth";
+import { createExpenseCategory, getExpenseCategories } from "@/actions/expenses/expense-setup";
+import { errorHandler } from "@/lib/api-error-handler";
 import { type NextRequest, NextResponse } from "next/server"
 
 const categories = [
@@ -33,34 +36,48 @@ const categories = [
   },
 ]
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    return NextResponse.json({
-      data: categories,
-      total: categories.length,
-    })
-  } catch (error) {
-    return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 })
-  }
-}
+    const { searchParams } = new URL(request.url);
+    const { organizationId } = await getServerAuthContext();
+    const onlyActive = searchParams.get('onlyActive') !== 'false'; // defaults to true
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json()
-
-    const newCategory = {
-      id: `CAT-${String(categories.length + 1).padStart(3, "0")}`,
-      ...body,
-      expenseCount: 0,
-      totalSpent: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    if (!organizationId) {
+      return NextResponse.json({ error: 'organizationId is required' }, { status: 400 });
     }
 
-    categories.push(newCategory)
+    console.log("Fetching categories for org:", organizationId, "onlyActive:", onlyActive);
 
-    return NextResponse.json(newCategory, { status: 201 })
+    const categories = await getExpenseCategories(organizationId, onlyActive);
+    console.log(categories)
+    return NextResponse.json(categories);
   } catch (error) {
-    return NextResponse.json({ error: "Failed to create category" }, { status: 500 })
+    return errorHandler(error);
   }
 }
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { name, description, code } = body;
+
+    const { organizationId } = await getServerAuthContext();
+    if (!name) {
+      return NextResponse.json(
+        { error: "organizationId and name are required" },
+        { status: 400 }
+      );
+    }
+
+    const newCategory = await createExpenseCategory(
+      organizationId,
+      name,
+      description,
+      code
+    );
+    return NextResponse.json(newCategory, { status: 201 });
+  } catch (error) {
+    return errorHandler(error);
+  }
+}
+

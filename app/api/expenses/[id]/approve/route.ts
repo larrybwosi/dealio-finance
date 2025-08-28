@@ -1,59 +1,26 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { approveExpense } from '@/actions/expenses/expenses';
+import { NextResponse } from 'next/server';
 
-// Mock expenses data (replace with database in real app)
-const expenses = [
-  {
-    id: "1",
-    description: "Hotel Stay",
-    amount: 200,
-    status: "pending",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    comments: [],
-  },
-  {
-    id: "2",
-    description: "Flight to Conference",
-    amount: 500,
-    status: "pending",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    comments: [],
-  },
-]
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!id) {
+    return NextResponse.json({ error: 'Expense ID is required' }, { status: 400 });
+  }
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const body = await request.json()
-    const { comment, approverId } = body
+    const body = await request.json();
+    const result = await approveExpense({
+      expenseId: id,
+      comments: body.comments,
+    });
 
-    // Find expense (mock implementation)
-    const expenseIndex = expenses.findIndex((exp) => exp.id === params.id)
-
-    if (expenseIndex === -1) {
-      return NextResponse.json({ error: "Expense not found" }, { status: 404 })
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: result.errorCode || 400 });
     }
 
-    const expense = expenses[expenseIndex]
-
-    // Update expense status
-    expense.status = "approved"
-    expense.updatedAt = new Date().toISOString()
-
-    // Add comment if provided
-    if (comment) {
-      expense.comments.push({
-        id: Date.now().toString(),
-        author: "Current User", // In real app, get from auth
-        authorRole: "Manager",
-        message: comment,
-        timestamp: new Date().toISOString(),
-        type: "approval",
-      })
-    }
-
-    return NextResponse.json(expense)
+    return NextResponse.json(result.data);
   } catch (error) {
-    return NextResponse.json({ error: "Failed to approve expense" }, { status: 500 })
+    console.error('[EXPENSE_APPROVE]', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
