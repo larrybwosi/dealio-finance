@@ -151,12 +151,10 @@ export function CategoryManagement() {
     color: "#3b82f6",
   });
 
-  const { mutateAsync: createCategory, isPending: creatingCategory } =
-    useCreateCategory();
-  const { mutateAsync: updateCategory, isPending: updatingCategory } =
-    useUpdateCategory();
-    // const { data: cat} = useCategories()
-    // console.log(cat)
+  const { mutateAsync: createCategory, isPending: creatingCategory } = useCreateCategory();
+  const { mutateAsync: updateCategory, isPending: updatingCategory } = useUpdateCategory();
+    const { data: cat} = useCategories()
+    console.log(cat)
 
   const colorOptions = [
     "#3b82f6",
@@ -251,7 +249,7 @@ export function CategoryManagement() {
 
     try {
       if (editingCategory) {
-        await updateCategory({ id: editingCategory.id, ...categoryData });
+        await updateCategory({ id: editingCategory.id, data: categoryData });
       } else {
         await createCategory(categoryData);
       }

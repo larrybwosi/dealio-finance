@@ -24,12 +24,14 @@ import {
   DollarSign,
   MessageSquare,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 export function ExpenseList() {
   const [selectedExpenses, setSelectedExpenses] = useState<string[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [categoryFilter, setCategoryFilter] = useState("all")
+  const router = useRouter();
 
   const expenses = [
     {
@@ -184,7 +186,7 @@ export function ExpenseList() {
             <Download className="w-3 h-3 mr-1" />
             Export
           </Button>
-          <Button size="sm" className="h-7 px-3 text-xs">
+          <Button size="sm" className="h-7 px-3 text-xs" onClick={() => router.push('/?view=create')}>
             New Expense
           </Button>
         </div>

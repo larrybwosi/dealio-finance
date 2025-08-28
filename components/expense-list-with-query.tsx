@@ -30,6 +30,7 @@ import { useCategories } from "@/hooks/use-categories"
 import { ExportService } from "@/lib/export-utils"
 import { PDFExportService } from "@/lib/pdf-export-utils"
 import { ExportDropdown } from "@/components/export-dropdown"
+import { useRouter } from "next/navigation"
 
 export function ExpenseListWithQuery() {
   const [selectedExpenses, setSelectedExpenses] = useState<string[]>([])
@@ -37,6 +38,7 @@ export function ExpenseListWithQuery() {
   const [statusFilter, setStatusFilter] = useState("all")
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [page, setPage] = useState(1)
+  const router = useRouter();
 
   // Fetch data using TanStack Query
   const {
@@ -202,7 +204,7 @@ export function ExpenseListWithQuery() {
             onExportComplete={() => console.log("Export completed")}
             onExportError={(error) => console.error("Export error:", error)}
           />
-          <Button size="sm" className="h-7 px-3 text-xs">
+          <Button size="sm" className="h-7 px-3 text-xs" onClick={() => router.push('/?view=create')}>
             New Expense
           </Button>
         </div>

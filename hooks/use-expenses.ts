@@ -36,7 +36,7 @@ export function useCreateExpense() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: apiClient.createExpense,
+    mutationFn: (data)=> apiClient.createExpense(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: EXPENSE_KEYS.lists() })
       toast.success("Expense created successfully")

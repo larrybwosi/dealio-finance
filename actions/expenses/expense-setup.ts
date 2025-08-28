@@ -1,19 +1,7 @@
 import { ExpenseCategory, MemberRole, Organization, Prisma } from '@/prisma/client'; 
 import prisma from '@/lib/db';
 
-// --- Expense Category Management ---
 
-/**
- * Creates a new expense category for a specific organization.
- *
- * @param {string} organizationId - The ID of the organization to which this category belongs.
- * @param {string} name - The name of the expense category (e.g., "Travel", "Office Supplies"). Must be unique within the organizat].
- * @param {string} [description] - An optional description for the categ].
- * @param {string} [code] - An optional short code for reporting purpo].
- * @returns {Promise<ExpenseCategory>} The newly created expense category object.
- * @throws {Error} If a category with the same name already exists for the organization.
- * @throws {Error} If the organization is not found.
- */
 export async function createExpenseCategory(
   organizationId: string,
   name: string,
@@ -23,7 +11,7 @@ export async function createExpenseCategory(
   // Check if organization exists (optional, Prisma might handle this with relation constraints)
   const organizationExists = await prisma.organization.findUnique({
     where: { id: organizationId },
-    select: { id: true }, // Select only necessary field for existence check
+    select: { id: true }, 
   });
   if (!organizationExists) {
     throw new Error(`Organization with ID ${organizationId} not found.`);
@@ -61,19 +49,7 @@ export async function createExpenseCategory(
   }
 }
 
-/**
- * Updates an existing expense category.
- *
- * @param {string} categoryId - The ID of the expense category to update.
- * @param {object} data - The data to update. Can include name, description, code, isActive.
- * @param {string} [data.name] - The new name for the category.
- * @param {string} [data.description] - The new description.
- * @param {string} [data.code] - The new code.
- * @param {boolean} [data.isActive] - The new active status.
- * @returns {Promise<ExpenseCategory>} The updated expense category object.
- * @throws {Error} If the category is not found.
- * @throws {Error} If update fails (e.g., unique constraint violation if name is changed to an existing one).
- */
+
 export async function updateExpenseCategory(
   categoryId: string,
   data: {
@@ -115,19 +91,12 @@ export async function updateExpenseCategory(
   }
 }
 
-/**
- * Fetches all expense categories for a specific organization.
- * Optionally filters by active status.
- *
- * @param {string} organizationId - The ID of the organization.
- * @param {boolean} [onlyActive=true] - If true (default), fetches only active categories. If false, fetches all.
- * @returns {Promise<ExpenseCategory[]>} An array of expense category objects.
- */
+
 export async function getExpenseCategories(organizationId: string, onlyActive: boolean = true): Promise<ExpenseCategory[]> {
   const categories = await prisma.expenseCategory.findMany({
     where: {
-      organizationId, // Filter by organizati]
-      ...(onlyActive && { isActive: true }), // Conditionally add filter for active stat]
+      organizationId,
+      ...(onlyActive && { isActive: true }),
     },
     orderBy: {
       name: 'asc', // Order alphabetically by name
@@ -136,25 +105,7 @@ export async function getExpenseCategories(organizationId: string, onlyActive: b
   return categories;
 }
 
-// --- Organization Expense Configuration ---
 
-/**
- * Updates the expense-related configuration settings for an organization.
- * Allows updating thresholds, requirements, approval chain logic, tags, etc.
- *
- * @param {string} organizationId - The ID of the organization to configure.
- * @param {object} configData - An object containing the configuration settings to update.
- * @param {boolean} [configData.expenseApprovalRequired] - Whether expenses generally require appro.
- * @param {number | null} [configData.expenseApprovalThreshold] - Amount above which approval is mandatory. Use null to remove thresh.
- * @param {boolean} [configData.expenseReceiptRequired] - Whether receipts are generally mandat.
- * @param {number | null} [configData.expenseReceiptThreshold] - Amount above which a receipt is mandatory. Use null to remove thresh.
- * @param {string} [configData.defaultExpenseCurrency] - Default currency (e.g., "USD", "EU.
- * @param {Prisma.InputJsonValue | null} [configData.expenseApprovalChain] - JSON configuration for the approval workf. Use null to clear.
- * @param {string[]} [configData.expenseTagOptions] - Array of predefined tags for expen. Replaces existing tags.
- * @returns {Promise<Organization>} The updated organization object with new expense settings.
- * @throws {Error} If the organization is not found.
- * @throws {Error} If the update fails.
- */
 export async function configureOrganizationExpenses(
   organizationId: string,
   configData: {

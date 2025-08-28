@@ -3,38 +3,6 @@ import { createExpenseCategory, getExpenseCategories } from "@/actions/expenses/
 import { errorHandler } from "@/lib/api-error-handler";
 import { type NextRequest, NextResponse } from "next/server"
 
-const categories = [
-  {
-    id: "CAT-001",
-    name: "Office Supplies",
-    code: "OFF",
-    description: "General office supplies and stationery",
-    color: "#3b82f6",
-    isActive: true,
-    requiresApproval: false,
-    defaultBudget: 5000,
-    expenseCount: 45,
-    totalSpent: 2400,
-    createdBy: "Admin",
-    createdAt: "2024-01-01T00:00:00Z",
-    updatedAt: "2024-01-01T00:00:00Z",
-  },
-  {
-    id: "CAT-002",
-    name: "Travel & Transportation",
-    code: "TRV",
-    description: "Business travel, flights, hotels, and transportation",
-    color: "#ef4444",
-    isActive: true,
-    requiresApproval: true,
-    defaultBudget: 12000,
-    expenseCount: 28,
-    totalSpent: 8500,
-    createdBy: "Sarah Wilson",
-    createdAt: "2024-01-01T00:00:00Z",
-    updatedAt: "2024-01-01T00:00:00Z",
-  },
-]
 
 export async function GET(request: Request) {
   try {
@@ -45,14 +13,13 @@ export async function GET(request: Request) {
     if (!organizationId) {
       return NextResponse.json({ error: 'organizationId is required' }, { status: 400 });
     }
-
-    console.log("Fetching categories for org:", organizationId, "onlyActive:", onlyActive);
-
+    
     const categories = await getExpenseCategories(organizationId, onlyActive);
-    console.log(categories)
     return NextResponse.json(categories);
   } catch (error) {
-    return errorHandler(error);
+    console.error("Error fetching categories:", error);
+    return NextResponse.json({ error: 'Failed to fetch categories' }, { status: 500 });
+    // return errorHandler(error);
   }
 }
 
@@ -77,7 +44,9 @@ export async function POST(request: Request) {
     );
     return NextResponse.json(newCategory, { status: 201 });
   } catch (error) {
-    return errorHandler(error);
+    console.error("Error creating category:", error);
+    return NextResponse.json({ error: "Failed to create category" }, { status: 500 });
+    // return errorHandler(error);
   }
 }
 

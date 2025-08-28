@@ -73,8 +73,7 @@ interface ExpenseFormData {
 
 export function ExpenseFormWithQuery() {
   const createExpenseMutation = useCreateExpense();
-  const { data: categoriesData, isLoading: categoriesLoading } =
-    useCategories();
+  const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
   const { data: locationsData, isLoading: locationsLoading } = useLocationsList();
   const { data: budgetsData } = useBudgets();
 
@@ -99,7 +98,7 @@ export function ExpenseFormWithQuery() {
     Record<string, string>
   >({});
 
-  const categories = categoriesData?.data || [];
+  const categories = categoriesData || [];
   const locations = locationsData || [];
 
   // Get relevant budget for selected category
@@ -161,7 +160,7 @@ export function ExpenseFormWithQuery() {
           const formData = new FormData();
           formData.append("file", file);
 
-          const response = await fetch("/api/upload", {
+          const response = await fetch("https://dealio-erp.vercel.appp/api/upload", {
             method: "POST",
             body: formData,
           });
