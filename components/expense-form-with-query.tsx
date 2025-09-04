@@ -116,7 +116,7 @@ export function ExpenseFormWithQuery() {
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
 
-    if (!formData.description.trim()) {
+    if (!formData?.description?.trim()) {
       errors.description = "Description is required";
     }
     if (!formData.amount || formData.amount <= 0) {
