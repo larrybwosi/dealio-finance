@@ -1,5 +1,5 @@
 import { deleteExpenseCategory, updateExpenseCategory } from '@/actions/expenses/expense-setup';
-import { handleApiError } from '@/lib/api-utils';
+import { errorHandler } from '@/lib/api-error-handler';
 import { NextResponse } from 'next/server';
 
 // PATCH update an expense category
@@ -15,7 +15,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const updatedCategory = await updateExpenseCategory(categoryId, data);
     return NextResponse.json(updatedCategory);
   } catch (error) {
-    return handleApiError(error);
+    return errorHandler(error);
   }
 }
 
@@ -30,6 +30,6 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const deletedCategory = await deleteExpenseCategory(categoryId);
     return NextResponse.json(deletedCategory);
   } catch (error) {
-    return handleApiError(error);
+    return errorHandler(error);
   }
 }

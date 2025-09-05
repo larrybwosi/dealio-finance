@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { requirePermission } from '@/lib/auth-context';
 import { errorHandler } from '@/lib/api-error-handler';
-import { updateInventoryLocationSchema } from '@/lib/validations/warehouse';
+// import { updateInventoryLocationSchema } from '@/lib/validations/warehouse';
 
 
 export async function GET(request: Request, { params }: { params: Promise<{ organizationId: string, id: string }> }) {
